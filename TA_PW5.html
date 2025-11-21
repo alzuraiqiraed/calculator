@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalkulator Interaktif</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="calculator-container">
+    <div class="calculator">
+      <div class="display-container">
+        <div class="memory-indicator" id="memoryIndicator"></div>
+        <div class="expression" id="expression"></div>
+        <div class="display" id="display">0</div>
+      </div>
+      <div class="buttons">
+        <button class="btn-memory" onclick="memoryClear()">MC</button>
+        <button class="btn-memory" onclick="memoryRecall()">MR</button>
+        <button class="btn-memory" onclick="memoryAdd()">M+</button>
+        <button class="btn-memory" onclick="memorySubtract()">M-</button>
+        <button class="btn-clear" onclick="clearAll()">C</button>
+        <button class="btn-function" onclick="clearEntry()">CE</button>
+        <button class="btn-function" onclick="backspace()">⌫</button>
+        <button class="btn-operator" onclick="inputOperator('/')">÷</button>
+        <button class="btn-number" onclick="inputNumber('7')">7</button>
+        <button class="btn-number" onclick="inputNumber('8')">8</button>
+        <button class="btn-number" onclick="inputNumber('9')">9</button>
+        <button class="btn-operator" onclick="inputOperator('*')">×</button>
+        <button class="btn-number" onclick="inputNumber('4')">4</button>
+        <button class="btn-number" onclick="inputNumber('5')">5</button>
+        <button class="btn-number" onclick="inputNumber('6')">6</button>
+        <button class="btn-operator" onclick="inputOperator('-')">−</button>
+        <button class="btn-number" onclick="inputNumber('1')">1</button>
+        <button class="btn-number" onclick="inputNumber('2')">2</button>
+        <button class="btn-number" onclick="inputNumber('3')">3</button>
+        <button class="btn-operator" onclick="inputOperator('+')">+</button>
+        <button class="btn-function" onclick="toggleSign()">±</button>
+        <button class="btn-number" onclick="inputNumber('0')">0</button>
+        <button class="btn-number" onclick="inputDecimal()">.</button>
+        <button class="btn-equals" onclick="calculate()">=</button>
+      </div>
+      <div class="keyboard-hint">Gunakan keyboard untuk input</div>
+    </div>
+    <div class="sidebar">
+      <h3>📜 History Perhitungan</h3>
+      <div class="history-list" id="historyList">
+        <div class="empty-history">Belum ada perhitungan</div>
+      </div>
+      <button class="clear-history" onclick="clearHistory()">Hapus History</button>
+    </div>
+  </div>
+
+  <script>
+    let current = '0', expression = '', operator = null, prev = null, newNumber = true, memory = 0;
+    let history = [];
+    const display = document.getElementById('display');
+    const exprDisplay = document.getElementById('expression');
+    const memIndicator = document.getElementById('memoryIndicator');
+    const historyList = document.getElementById('historyList');
+
+    function updateDisplay() {
+      display.textContent = current;
+      exprDisplay.textContent = expression;
+      memIndicator.textContent = memory !== 0 ? 'M' : '';
+    }
+
+    function inputNumber(num) {
+      if (newNumber) { current = num; newNumber = false; }
+      else if (current.length < 12) { current = current === '0' ? num : current + num; }
+      updateDisplay();
+    }
+
+    function inputDecimal() {
+      if (newNumber) { current = '0.'; newNumber = false; }
+      else if (!current.includes('.')) { current += '.'; }
+      updateDisplay();
+    }
+
+    function inputOperator(op) {
+      const val = parseFloat(current);
+      if (prev === null) { prev = val; }
+      else if (!newNumber) { prev = compute(prev, val, operator); current = formatNumber(prev); }
+      operator = op;
+      const opSymbol = {'+':'+', '-':'−', '*':'×', '/':'÷'}[op];
+      expression = formatNumber(prev) + ' ' + opSymbol;
+      newNumber = true;
+      updateDisplay();
+    }
+
+    function compute(a, b, op) {
+      switch(op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/': return b !== 0 ? a / b : 'Error';
+      }
+      return b;
+    }
+
+    function formatNumber(n) {
+      if (n === 'Error') return n;
+      if (Math.abs(n) > 999999999) return n.toExponential(4);
+      const str = parseFloat(n.toFixed(10)).toString();
+      return str.length > 12 ? parseFloat(n.toPrecision(10)).toString() : str;
+    }
+
+    function calculate() {
+      if (operator === null || newNumber) return;
+      const val = parseFloat(current);
+      const opSymbol = {'+':'+', '-':'−', '*':'×', '/':'÷'}[operator];
+      const fullExpr = formatNumber(prev) + ' ' + opSymbol + ' ' + formatNumber(val);
+      const result = compute(prev, val, operator);
+      addHistory(fullExpr, result);
+      current = formatNumber(result);
+      expression = '';
+      prev = null;
+      operator = null;
+      newNumber = true;
+      updateDisplay();
+    }
+
+    function clearAll() {
+      current = '0'; expression = ''; operator = null; prev = null; newNumber = true;
+      updateDisplay();
+    }
+
+    function clearEntry() {
+      current = '0'; newNumber = true;
+      updateDisplay();
+    }
+
+    function backspace() {
+      if (!newNumber && current.length > 1) { current = current.slice(0, -1); }
+      else { current = '0'; newNumber = true; }
+      updateDisplay();
+    }
+
+    function toggleSign() {
+      if (current !== '0' && current !== 'Error') {
+        current = current.startsWith('-') ? current.slice(1) : '-' + current;
+      }
+      updateDisplay();
+    }
+
+    function memoryClear() { memory = 0; updateDisplay(); }
+    function memoryRecall() { current = formatNumber(memory); newNumber = true; updateDisplay(); }
+    function memoryAdd() { memory += parseFloat(current) || 0; updateDisplay(); }
+    function memorySubtract() { memory -= parseFloat(current) || 0; updateDisplay(); }
+
+    function addHistory(expr, result) {
+      if (result === 'Error') return;
+      history.unshift({ expr, result: formatNumber(result) });
+      if (history.length > 5) history.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      if (history.length === 0) {
+        historyList.innerHTML = '<div class="empty-history">Belum ada perhitungan</div>';
+        return;
+      }
+      historyList.innerHTML = history.map((h, i) => `
+        <div class="history-item" onclick="useHistory(${i})">
+          <div class="calc">${h.expr} =</div>
+          <div class="result">${h.result}</div>
+        </div>
+      `).join('');
+    }
+
+    function useHistory(i) {
+      current = history[i].result;
+      newNumber = true;
+      updateDisplay();
+    }
+
+    function clearHistory() {
+      history = [];
+      renderHistory();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key >= '0' && e.key <= '9') inputNumber(e.key);
+      else if (e.key === '.') inputDecimal();
+      else if (e.key === '+') inputOperator('+');
+      else if (e.key === '-') inputOperator('-');
+      else if (e.key === '*') inputOperator('*');
+      else if (e.key === '/') { e.preventDefault(); inputOperator('/'); }
+      else if (e.key === 'Enter' || e.key === '=') calculate();
+      else if (e.key === 'Escape') clearAll();
+      else if (e.key === 'Backspace') backspace();
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
